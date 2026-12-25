@@ -13,17 +13,22 @@ const { messages, detectLanguage } = req('../locales.js');
 const { ATELIER_NOTES } = req('../notes.js');
 const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 
-test('atelier-notes dataset has >= 100 unique verified entries evenly balanced across 5 disciplines', () => {
-  assert.ok(Array.isArray(ATELIER_NOTES) && ATELIER_NOTES.length >= 100);
+test('atelier-notes dataset has >= 1000 unique verified entries evenly balanced across 5 disciplines', () => {
+  assert.ok(Array.isArray(ATELIER_NOTES) && ATELIER_NOTES.length >= 1000);
   const ids = new Set();
   const quotesEn = new Set();
+  const quotesZh = new Set();
   const counts = { painting: 0, architecture: 0, music: 0, film: 0, design: 0 };
   for (const n of ATELIER_NOTES) {
     assert.match(n.id, /^[a-z0-9-]+$/);
     assert.ok(!ids.has(n.id), 'Duplicate id: ' + n.id);
-    assert.ok(!quotesEn.has(n.quote.en.toLowerCase()), 'Duplicate quote: ' + n.id);
+    const enNorm = n.quote.en.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    const zhNorm = n.quote.zh.trim().replace(/[，。！？、；：「」『』（）()\s]/g, '');
+    assert.ok(!quotesEn.has(enNorm), 'Duplicate quote.en: ' + n.id);
+    assert.ok(!quotesZh.has(zhNorm), 'Duplicate quote.zh: ' + n.id);
     ids.add(n.id);
-    quotesEn.add(n.quote.en.toLowerCase());
+    quotesEn.add(enNorm);
+    quotesZh.add(zhNorm);
     assert.ok(Object.hasOwn(counts, n.discipline), n.id + ' discipline');
     counts[n.discipline]++;
     assert.ok(n.author?.zh?.trim() && n.author?.en?.trim(), n.id + ' author');
@@ -35,15 +40,19 @@ test('atelier-notes dataset has >= 100 unique verified entries evenly balanced a
     assert.ok(n.query?.trim(), n.id + ' query');
   }
   for (const [disc, c] of Object.entries(counts)) {
-    assert.ok(c >= 20, `Discipline ${disc} has too few entries: ${c}`);
+    assert.ok(c >= 200, `Discipline ${disc} has too few entries: ${c}`);
   }
   for (const required of [
     'hokusai-1834-postscript', 'rams-less-but-better', 'hara-emptiness-muji',
     'ando-light-concrete-pritzker', 'leonardo-mirror-reason',
-    'bach-inventions-cantabile', 'kurosawa-good-script', 'yanagi-true-beauty'
+    'bach-inventions-cantabile', 'kurosawa-good-script', 'yanagi-true-beauty',
+    'moriyama-stray-dog-street', 'sugimoto-time-exposed', 'murakami-running-novelist',
+    'soetsu-yanagi-unknown', 'tschichold-new-typography', 'tufte-data-ink'
   ]) {
     assert.ok(ids.has(required), 'Missing required entry: ' + required);
   }
+  assert.equal(ATELIER_NOTES[0].id, 'hokusai-1834-postscript');
+  assert.equal(ATELIER_NOTES[119].id, 'kawakubo-question-habit');
   // Guard against infamous apocryphal quotes.
   const allText = ATELIER_NOTES.map(n => n.quote.en + ' ' + n.quote.zh).join('\n');
   assert.doesNotMatch(allText, /ultimate sophistication|silence between the notes|great artists steal|higher revelation than all wisdom/i);

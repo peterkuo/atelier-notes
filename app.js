@@ -133,8 +133,8 @@ function glossKey(lang) {
   return lang === 'zh-TW' ? 'zh' : 'en';
 }
 
-function pad3(n) {
-  return String(n).padStart(3, '0');
+function pad4(n) {
+  return String(n).padStart(4, '0');
 }
 
 function showToast(text, onUndo) {
@@ -212,7 +212,7 @@ function closeAudioQuietly() {
 function updateFeedbackLink() {
   const feedback = document.getElementById('feedback');
   if (!feedback) return;
-  const rel = typeof RELEASE === 'string' ? RELEASE : 'v001';
+  const rel = typeof RELEASE === 'string' ? RELEASE : 'v002';
   feedback.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?app=atelier-notes&v=' +
     encodeURIComponent(rel) + '&lang=' + encodeURIComponent(currentLang));
 }
@@ -229,7 +229,7 @@ function renderCard(note, animate) {
     const idxNum = deckPos >= 0 ? deckPos + 1 : 1;
     const total = state.deck.length || NOTES.length;
 
-    document.getElementById('cardIndex').textContent = pad3(idxNum) + ' / ' + pad3(total);
+    document.getElementById('cardIndex').textContent = pad4(idxNum) + ' / ' + pad4(total);
     document.getElementById('cardTag').textContent = t['disc_' + note.discipline] || '';
     document.getElementById('noteQuote').textContent = note.quote[gk];
 
