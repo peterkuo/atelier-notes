@@ -27,7 +27,7 @@
 - 2026-12-25：新建專案，已對齊 `C:\projects\webApp\AGENTS.md`、`webapp-kit/AGENTS.md`、`webapp-kit/docs/TASTE.md`，並唯讀對齊 `world-words` 母版架構與工具鏈。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- 待發布後補齊：即將透過 `publish-app.mjs atelier-notes --publish --auto-queue` 投遞公開目錄佇列。
+- 2026-12-25：已執行 `node ..\webapp-kit\tools\publish-app.mjs atelier-notes --sync --queue` 成功投遞公開目錄佇列（`ok: true`，`directory: "queued"`，佇列編號 `id: 42`，版本 `v001`，SHA `11d3bc2a54154ad221667abfaea031411ecf44de`，網址 `https://peterkuo.github.io/atelier-notes/`）。當時 `webApps` 鎖由他案持有，故採佇列模式避免搶鎖。
 
 ## 本機預覽、測試、建置及發布指令
 - `node tools/icons.mjs`
@@ -40,8 +40,11 @@
 - `node ..\webapp-kit\tools\publish-app.mjs atelier-notes --publish --auto-queue`
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 儲存庫：`https://github.com/peterkuo/atelier-notes`（`main` 分支）
-- 正式網址：`https://peterkuo.github.io/atelier-notes/`（待冷卻結束後建倉推送並啟用 Pages）
+- 儲存庫：`https://github.com/peterkuo/atelier-notes`（`public`，`main` 分支）
+- 發布提交：`11d3bc2a54154ad221667abfaea031411ecf44de`（`feat: initial release v001 Beta of atelier-notes`）
+- Pages 來源：`legacy`，分支 `main`，路徑 `/`，`https_enforced: true`
+- Pages 建置結果：GitHub API 回報 `status: "built"`（`duration: 28170 ms`，`error: null`，`2026-12-25T11:18:58Z`）
+- 正式網址：<https://peterkuo.github.io/atelier-notes/>
 
 ## 如何查核線上版本與本機待發布內容
 - 線上查核：`node tools/smoke.mjs --url https://peterkuo.github.io/atelier-notes/`
@@ -54,6 +57,7 @@
 - `node ..\webapp-kit\tools\stability-lint.mjs atelier-notes`：PASS（0 error, 0 warn）。
 - `node ..\webapp-kit\tools\stability-smoke.mjs atelier-notes`：PASS（5/5 gates）。
 - 無頭 Edge CDP 深度互動巡檢（桌機 1280×800 / 手機直式 390×844 / `de` / `ar` RTL / `en`）：全過；零水平溢位、主按鈕高度 ≥ 48px、領域篩選 24 則不重複、書籤重整持久化、雙語引文切換、`#id` 深鏈覆蓋篩選皆正常；已檢視截圖並修正手機版 Toast 不遮蔽主按鈕與 `text-wrap: balance/pretty`、`line-break: strict` 排版細節。
+- 線上查核限制：本機環境直連 `peterkuo.github.io:443` 逾時（對照組 `world-words` 亦同回 `000`），故尚未由本機直接取得 HTTP 200；GitHub Pages API 已確認 `status: "built"` 且無錯誤，建議於可連 `github.io` 網路環境或手機實機再執行一次 `node tools/smoke.mjs --url https://peterkuo.github.io/atelier-notes/` 補齊線上 HTTP 驗收。
 - 實機待測：iPhone Safari / Android Chrome 加入主畫面、深淺色系統環境對比與長按選字手感。
 
 ## 已知限制與下一步
