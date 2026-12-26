@@ -258,3 +258,16 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('v003 UX guards: previous button, bounded bookmarks, zh-CN gloss, desktop quote copy', () => {
+  const html = read('index.html');
+  const css = read('style.css');
+  const app = read('app.js');
+  assert.match(html, /id="prevBtn"/);
+  assert.match(app, /ArrowLeft/);
+  assert.match(app, /historyStack/);
+  assert.match(css, /\.bookmark-list\s*\{[^}]*max-height:\s*240px/);
+  assert.match(app, /lang === 'zh-TW' \|\| lang === 'zh-CN'/);
+  assert.match(app, /copyPayload/);
+  assert.match(app, /navigator\.onLine === false/);
+});

@@ -4,7 +4,7 @@
 - 專案名稱：`atelier-notes`（繁體中文顯示名「畫室手記」、英文「Atelier Notes」）
 - 定位：沿用 `world-words` 極簡紙卡母版，換上冷壓素描紙質感與熟褐／赭石配色。收錄 1,000 則畫家、攝影師、建築師、音樂家、電影導演、作家與工業／平面／字體／陶藝工藝大師的真實工作筆記、書信、演講與訪談（五領域各 200 則，完整保留 v001 既有 120 則原 ID 順序）。
 - 適用裝置：全裝置（手機單手拇指友善、桌機優雅置中、橫向手機精簡留白）。
-- 目前版本：`v002 · Beta`（`version.js` 為 `const RELEASE = 'v002';`，畫面低調標註 `· Beta`）。
+- 目前版本：`v003 · Beta`（`version.js` 為 `const RELEASE = 'v003';`，畫面低調標註 `· Beta`）。
 
 ## 使用者已確認的偏好、專案例外及原因
 - 由總控對話全權授權自主設計、實作、驗收、本機提交、發布 GitHub Pages、送入公開目錄投遞箱並完成收尾。
@@ -25,6 +25,7 @@
 
 ## 本次更新的通用偏好與範本同步狀態
 - 2026-12-26（`v002 · Beta`）：語料擴充至 1,000 則（五領域各 200 則，保留 v001 前 120 則原 ID 順序）、4 位數等寬編號 `pad4`（`0001 / 1000`）、同步 18 語系 `locales.js` 與重產 `offline.html`。
+- 2026-12-26（`v003 · Beta`）：依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修繕——(1) 清洗 `notes.js` v002 語料共 **477 則**中英錯位、人稱漂移與出處不一致（含 6 則點名條目與 Susan Sontag 等出處勘誤，`highRatio > 3.2` 由 192 降至 8、人稱錯位由 233 降至 5、模糊出處歸零）；(2) 新增 30 筆歷史回退棧、卡片頂欄低調「上一則（`#prevBtn`）」與 `ArrowLeft` 快捷鍵，修正 `#id` 深鏈與跨領域書籤不再洗掉原有領域篩選進度，且初訪分享連結自動置頂顯示 `0001 / 1000`；(3) 桌機 `#shareBtn` 升級為複製完整「引文＋作者出處＋網址」，「？」內偏好設定移至書籤之上並為 `#bookmarkList` 加上 `max-height: 240px` 捲動區與切換領域即時狀態回饋，`glossKey()` 支援 `zh-CN` 回落中文，`#searchBtn` 補上離線溫和提醒，`#toast` 補齊 `popover="manual"`（R098），同步 18 語系 `locales.js`、`AGENTS.md`、`README.md` 與 `offline.html`。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
 - 2026-12-25：已執行 `node ..\webapp-kit\tools\publish-app.mjs atelier-notes --sync --queue` 成功投遞公開目錄佇列（`ok: true`，`directory: "queued"`，佇列編號 `id: 42`，版本 `v001`，SHA `11d3bc2a54154ad221667abfaea031411ecf44de`，網址 `https://peterkuo.github.io/atelier-notes/`）。當時 `webApps` 鎖由他案持有，故採佇列模式避免搶鎖。
@@ -53,9 +54,9 @@
 - 已內建 GoatCounter 固定路徑 `/atelier-notes/` 公開瀏覽統計（排除 `#id`、查詢參數、本機與離線單檔）。
 
 ## 已測項目與結果、實機待測項目
-- `node --test tools/verify.mjs`（v002）：15/15 PASS（含 1,000 則五領域各 200 則、0 重複 ID、0 重複中英文主文、前 120 則原 ID 順序不變、假語錄防護、18 語系完整度、`offline.html` 一致性與白名單、SW/manifest/preview 資產對齊、孤兒控件掃描、GoatCounter 隱私隔離、歷史封存 CSP）。
-- `node ..\webapp-kit\tools\stability-lint.mjs atelier-notes`（v002）：PASS（0 error, 0 warn）。
-- `node ..\webapp-kit\tools\stability-smoke.mjs atelier-notes`（v002）：PASS（5/5 gates）。
+- `node --test tools/verify.mjs`（v003）：16/16 PASS（含 1,000 則五領域各 200 則、0 重複 ID、0 重複中英文主文、前 120 則原 ID 順序不變、假語錄防護、18 語系完整度、`offline.html` 一致性與白名單、SW/manifest/preview 資產對齊、孤兒控件掃描、GoatCounter 隱私隔離、歷史封存 CSP、v003 UX 守門）。
+- `node ..\webapp-kit\tools\stability-lint.mjs atelier-notes`（v003）：PASS（0 error, 0 warn）。
+- `node ..\webapp-kit\tools\stability-smoke.mjs atelier-notes`（v003）：PASS（5/5 gates）。
 - 無頭 Edge CDP 專項巡檢（v002）：全過；桌機 1280×800 `0001 / 1000`、`0042 / 1000`、`1000 / 1000` 等寬 88.69px 零抖動、單行 21px、洗牌耗時 0.4ms；手機直式 390×844（`zh-TW`/`en`/`de`/`ar` RTL）零溢位、零重疊、主按鈕 52px；模擬 `v001` 舊 120 則 `localStorage` 遷移至 1,000 則成功且保留原有書籤、`#murakami-running-novelist` 與領域篩選 `0001 / 0200` 正常、`file://offline.html#moriyama-stray-dog-street` 正常。
 - 本機未安裝 Playwright，故 `node tools/smoke.mjs` 未執行，改以共用 `stability-smoke.mjs` 與無頭 Edge CDP 完成驗證。
 - 線上查核限制：本機環境直連 `peterkuo.github.io:443` 逾時（對照組 `world-words` 亦同回 `000`），故尚未由本機直接取得 HTTP 200；GitHub Pages API 已確認 `status: "built"` 且無錯誤，建議於可連 `github.io` 網路環境或手機實機再執行一次 `node tools/smoke.mjs --url https://peterkuo.github.io/atelier-notes/` 補齊線上 HTTP 驗收。

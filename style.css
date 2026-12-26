@@ -217,6 +217,42 @@ body {
   z-index: 1;
 }
 
+.card-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.card-prev-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  margin-inline-start: -12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease;
+}
+
+.card-prev-btn:hover:not(:disabled) {
+  color: var(--ink);
+  background-color: rgba(35, 31, 27, 0.045);
+}
+
+.card-prev-btn:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+[dir="rtl"] .card-prev-btn svg {
+  transform: scaleX(-1);
+}
+
 .card-index {
   font-family: var(--font-mono);
   font-size: 0.84rem;
@@ -428,8 +464,9 @@ body {
 /* --- Non-shifting Toast --- */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 82px);
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 82px) 50%;
+  margin: 0;
+  border: 0;
   transform: translateX(-50%);
   background-color: var(--ink);
   color: var(--surface);
@@ -581,9 +618,22 @@ dialog::backdrop {
   list-style: none;
   margin: 8px 0 0;
   padding: 0;
+  padding-inline-end: 2px;
+  max-height: 240px;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.discipline-status {
+  color: var(--accent);
+  margin-top: 2px;
+  margin-bottom: 6px;
+}
+
+.discipline-status[hidden] {
+  display: none;
 }
 
 .bookmark-item {
@@ -865,7 +915,7 @@ dialog details pre {
   }
 
   .toast {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 148px);
+    inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 148px) 50%;
   }
 }
 

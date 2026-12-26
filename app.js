@@ -20,8 +20,11 @@ let state = {
   bookmarks: []
 };
 
+const MAX_HISTORY = 30;
 let currentLang = 'en';
 let activeNoteId = '';
+let hasSavedDeck = false;
+let historyStack = [];
 let audioCtx = null;
 let toastTimer = null;
 let turnTimer = null;
@@ -109,6 +112,7 @@ function loadState() {
     }
     const cleanDeck = sanitizeDeck(saved.deck, state.discipline);
     if (cleanDeck) {
+      hasSavedDeck = true;
       state.deck = cleanDeck;
       if (Number.isInteger(saved.cursor) && saved.cursor >= 0 && saved.cursor < cleanDeck.length) {
         state.cursor = saved.cursor;
@@ -130,11 +134,21 @@ function resolveLanguage() {
 }
 
 function glossKey(lang) {
-  return lang === 'zh-TW' ? 'zh' : 'en';
+  return lang === 'zh-TW' || lang === 'zh-CN' ? 'zh' : 'en';
 }
 
 function pad4(n) {
   return String(n).padStart(4, '0');
+}
+
+function hideToast(toast) {
+  if (!toast) return;
+  try {
+    if (typeof toast.hidePopover === 'function' && toast.matches(':popover-open')) {
+      toast.hidePopover();
+    }
+  } catch {}
+  toast.hidden = true;
 }
 
 function showToast(text, onUndo) {
@@ -150,8 +164,13 @@ function showToast(text, onUndo) {
     undoBtn.textContent = messages[currentLang].bookmarkUndo;
   }
   toast.hidden = false;
+  try {
+    if (typeof toast.showPopover === 'function' && !toast.matches(':popover-open')) {
+      toast.showPopover();
+    }
+  } catch {}
   toastTimer = setTimeout(() => {
-    toast.hidden = true;
+    hideToast(toast);
     undoAction = null;
   }, undoAction ? 3600 : 1900);
 }
@@ -212,9 +231,26 @@ function closeAudioQuietly() {
 function updateFeedbackLink() {
   const feedback = document.getElementById('feedback');
   if (!feedback) return;
-  const rel = typeof RELEASE === 'string' ? RELEASE : 'v002';
+  const rel = typeof RELEASE === 'string' ? RELEASE : 'v003';
   feedback.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?app=atelier-notes&v=' +
     encodeURIComponent(rel) + '&lang=' + encodeURIComponent(currentLang));
+}
+
+function updatePrevButton() {
+  const prevBtn = document.getElementById('prevBtn');
+  if (!prevBtn) return;
+  const t = messages[currentLang];
+  prevBtn.disabled = historyStack.length === 0;
+  prevBtn.setAttribute('aria-label', t.prevCard);
+  prevBtn.setAttribute('title', t.prevCard);
+}
+
+function pushHistory(id) {
+  if (!id || !NOTE_BY_ID.has(id)) return;
+  if (historyStack[historyStack.length - 1] === id) return;
+  historyStack.push(id);
+  if (historyStack.length > MAX_HISTORY) historyStack.shift();
+  updatePrevButton();
 }
 
 function renderCard(note, animate) {
@@ -226,8 +262,8 @@ function renderCard(note, animate) {
     const gk = glossKey(currentLang);
     const altKey = gk === 'zh' ? 'en' : 'zh';
     const deckPos = state.deck.indexOf(note.id);
-    const idxNum = deckPos >= 0 ? deckPos + 1 : 1;
-    const total = state.deck.length || NOTES.length;
+    const idxNum = deckPos >= 0 ? deckPos + 1 : Math.max(1, NOTES.findIndex(n => n.id === note.id) + 1);
+    const total = deckPos >= 0 ? (state.deck.length || NOTES.length) : NOTES.length;
 
     document.getElementById('cardIndex').textContent = pad4(idxNum) + ' / ' + pad4(total);
     document.getElementById('cardTag').textContent = t['disc_' + note.discipline] || '';
@@ -301,9 +337,7 @@ function renderBookmarks() {
     sub.textContent = note.quote[gk];
     jump.append(title, sub);
     jump.addEventListener('click', () => {
-      ensureNoteInDeck(id);
-      renderCard(note, true);
-      updateHash(id);
+      openNoteById(id, true);
       const dlg = document.getElementById('helpDialog');
       if (dlg?.open) dlg.close();
     });
@@ -320,18 +354,19 @@ function renderBookmarks() {
   }
 }
 
-function ensureNoteInDeck(id) {
-  let idx = state.deck.indexOf(id);
-  if (idx < 0) {
-    state.discipline = 'all';
-    state.deck = shuffledIds('all');
-    idx = state.deck.indexOf(id);
-    populateDisciplineSelect();
+function openNoteById(id, animate) {
+  const note = NOTE_BY_ID.get(id);
+  if (!note) return;
+  if (activeNoteId && activeNoteId !== id) {
+    pushHistory(activeNoteId);
   }
+  const idx = state.deck.indexOf(id);
   if (idx >= 0) {
     state.cursor = idx;
     writeStorage();
   }
+  renderCard(note, animate);
+  updateHash(id);
 }
 
 function populateDisciplineSelect() {
@@ -400,6 +435,7 @@ function applyLanguage(lang) {
   if (otherApps) otherApps.setAttribute('aria-label', t.otherAppsAria);
 
   updateFeedbackLink();
+  updatePrevButton();
   updatePrefsUI();
   renderBookmarks();
 
@@ -437,14 +473,37 @@ function updateHash(id) {
   }
 }
 
+function drawPrev() {
+  if (!historyStack.length) return;
+  const prevId = historyStack.pop();
+  updatePrevButton();
+  const prevNote = NOTE_BY_ID.get(prevId);
+  if (!prevNote) return;
+  const idx = state.deck.indexOf(prevId);
+  if (idx >= 0) {
+    state.cursor = idx;
+    writeStorage();
+  }
+  playPageSound();
+  renderCard(prevNote, true);
+  updateHash(prevNote.id);
+}
+
 function drawNext() {
   if (!state.deck.length) return;
   const lastId = activeNoteId || state.deck[state.cursor];
-  let nextCursor = state.cursor + 1;
-  if (nextCursor >= state.deck.length) {
-    state.deck = shuffledIds(state.discipline, lastId);
-    nextCursor = 0;
-    showToast(messages[currentLang].cycleDone);
+  pushHistory(lastId);
+  const inDeck = state.deck.indexOf(lastId);
+  let nextCursor;
+  if (inDeck < 0) {
+    nextCursor = state.cursor;
+  } else {
+    nextCursor = state.cursor + 1;
+    if (nextCursor >= state.deck.length) {
+      state.deck = shuffledIds(state.discipline, lastId);
+      nextCursor = 0;
+      showToast(messages[currentLang].cycleDone);
+    }
   }
   state.cursor = nextCursor;
   const nextNote = NOTE_BY_ID.get(state.deck[state.cursor]) || NOTES[0];
@@ -456,6 +515,7 @@ function drawNext() {
 
 function setDiscipline(nextDiscipline) {
   if (!DISCIPLINES.includes(nextDiscipline)) return;
+  if (activeNoteId) pushHistory(activeNoteId);
   state.discipline = nextDiscipline;
   state.deck = shuffledIds(nextDiscipline);
   state.cursor = 0;
@@ -464,6 +524,13 @@ function setDiscipline(nextDiscipline) {
   playPageSound();
   renderCard(nextNote, false);
   updateHash(nextNote.id);
+  const statusEl = document.getElementById('disciplineStatus');
+  if (statusEl) {
+    const t = messages[currentLang];
+    const label = nextDiscipline === 'all' ? t.disc_all : t['disc_' + nextDiscipline];
+    statusEl.textContent = t.disciplineSwitched + label + ' (' + state.deck.length + ')';
+    statusEl.hidden = false;
+  }
 }
 
 function toggleBookmark() {
@@ -533,7 +600,10 @@ async function shareCurrentCard() {
   updateHash(note.id);
   const url = buildShareURL(note);
   const gk = glossKey(currentLang);
-  const text = '“' + note.quote[gk] + '” — ' + note.author[gk] + ' (' + note.source[gk] + ')';
+  const text = gk === 'zh'
+    ? '「' + note.quote.zh + '」\n—— ' + note.author.zh + '｜' + note.source.zh
+    : '“' + note.quote.en + '”\n— ' + note.author.en + ' | ' + note.source.en;
+  const copyPayload = text + '\n' + url;
 
   if (navigator.share) {
     try {
@@ -545,14 +615,14 @@ async function shareCurrentCard() {
   }
   if (navigator.clipboard?.writeText) {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(copyPayload);
       showToast(messages[currentLang].copied);
       return;
     } catch {
       // Fall through to execCommand fallback.
     }
   }
-  if (copyFallback(url)) {
+  if (copyFallback(copyPayload)) {
     showToast(messages[currentLang].copied);
   } else {
     showToast(messages[currentLang].shareFailed);
@@ -575,13 +645,22 @@ function showErrorEscape() {
 }
 
 function bindEvents() {
+  document.getElementById('prevBtn')?.addEventListener('click', drawPrev);
   document.getElementById('nextBtn')?.addEventListener('click', drawNext);
   document.getElementById('shareBtn')?.addEventListener('click', shareCurrentCard);
   document.getElementById('bookmarkBtn')?.addEventListener('click', toggleBookmark);
+  document.getElementById('searchBtn')?.addEventListener('click', event => {
+    if (navigator.onLine === false) {
+      event.preventDefault();
+      showToast(messages[currentLang].offlineSearchNotice);
+    }
+  });
 
   document.getElementById('help')?.addEventListener('click', () => {
     renderBookmarks();
     populateDisciplineSelect();
+    const statusEl = document.getElementById('disciplineStatus');
+    if (statusEl) { statusEl.hidden = true; statusEl.textContent = ''; }
     const dlg = document.getElementById('helpDialog');
     if (dlg && !dlg.open) dlg.showModal();
   });
@@ -622,7 +701,7 @@ function bindEvents() {
       const fn = undoAction;
       undoAction = null;
       if (toastTimer) clearTimeout(toastTimer);
-      document.getElementById('toast').hidden = true;
+      hideToast(document.getElementById('toast'));
       fn();
     }
   });
@@ -636,8 +715,7 @@ function bindEvents() {
   window.addEventListener('hashchange', () => {
     const target = readHashNote();
     if (target && target.id !== activeNoteId) {
-      ensureNoteInDeck(target.id);
-      renderCard(target, true);
+      openNoteById(target.id, true);
     }
   });
 
@@ -667,6 +745,10 @@ function bindEvents() {
       if (tag === 'BUTTON' || tag === 'A') return;
       event.preventDefault();
       drawNext();
+    } else if (event.key === 'ArrowLeft') {
+      if (tag === 'BUTTON' || tag === 'A') return;
+      event.preventDefault();
+      drawPrev();
     } else if (event.key === 'n' || event.key === 'N') {
       event.preventDefault();
       drawNext();
@@ -691,7 +773,29 @@ function init() {
   const hashed = readHashNote();
   if (hashed) {
     activeNoteId = hashed.id;
-    ensureNoteInDeck(hashed.id);
+    if (!hasSavedDeck) {
+      const idx = state.deck.indexOf(hashed.id);
+      if (idx > 0) {
+        state.deck.splice(idx, 1);
+        state.deck.unshift(hashed.id);
+      } else if (idx < 0) {
+        state.discipline = 'all';
+        state.deck = shuffledIds('all');
+        const newIdx = state.deck.indexOf(hashed.id);
+        if (newIdx > 0) {
+          state.deck.splice(newIdx, 1);
+          state.deck.unshift(hashed.id);
+        }
+      }
+      state.cursor = 0;
+      writeStorage();
+    } else {
+      const idx = state.deck.indexOf(hashed.id);
+      if (idx >= 0) {
+        state.cursor = idx;
+        writeStorage();
+      }
+    }
   } else {
     activeNoteId = state.deck[state.cursor] || NOTES[0]?.id || '';
   }
